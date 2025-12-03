@@ -1,0 +1,23 @@
+### CREATE
+POST http://127.0.0.1:4000/api/v1/documents
+Content-Type: application/json
+
+{
+  "name": "Договор №1",
+  "text": "Предмет\n\nСроки\n\nОтветственность"
+}
+
+### LIST
+GET http://127.0.0.1:4000/api/v1/documents?page=1&size=10&q=Договор&min_blocks=2
+
+### GET
+GET http://127.0.0.1:4000/api/v1/documents/1
+
+### PATCH
+PATCH http://127.0.0.1:4000/api/v1/documents/1
+Content-Type: application/json
+
+{"name":"Договор №1 (испр.)"}
+
+### DELETE
+DELETE http://127.0.0.1:4000/api/v1/documents/1
