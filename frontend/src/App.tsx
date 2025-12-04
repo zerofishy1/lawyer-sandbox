@@ -9,6 +9,8 @@ import Settings from './pages/Settings'
 import About from './pages/About'
 import NotFound from './pages/NotFound'
 import useAppStore from './store/useAppStore'
+import Login from "./pages/Login"
+import RequireAuth from "./RequireAuth";
 
 const LinkItem = ({ to, children }: { to: string; children: ReactNode }) => (
   <NavLink to={to} end className={({isActive}) =>
@@ -58,13 +60,19 @@ export default function App() {
         <Topbar />
         <main className="p-4 max-w-[1200px] mx-auto w-full">
           <Routes>
-            <Route path="/" element={<Dashboard />} />
-            <Route path="/projects" element={<Projects />} />
-            <Route path="/upload" element={<Upload />} />
-            <Route path="/sandbox" element={<Sandbox />} />
-            <Route path="/rules" element={<Rules />} />
-            <Route path="/settings" element={<Settings />} />
-            <Route path="/about" element={<About />} />
+            {/* публичная страница */}
+            <Route path="/login" element={<Login />} />
+            {/* всё ниже — только после входа */}
+            <Route element={<RequireAuth/>}>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/projects" element={<Projects />} />
+              <Route path="/upload" element={<Upload />} />
+              <Route path="/sandbox" element={<Sandbox />} />
+              <Route path="/rules" element={<Rules />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/about" element={<About />} />
+              </Route>
+
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>

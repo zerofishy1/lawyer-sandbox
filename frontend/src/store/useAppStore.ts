@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { v4 as uuid } from 'uuid'
+import { v4 as uuid } from "uuid";
 import { analyzeText } from '../utils/analyzer'
 import type { Doc, Rules, Issue } from '../types/models'
 
@@ -15,6 +15,7 @@ interface AppState {
   setRules: (upd: Partial<Rules>) => void
   analyze: (docId: string) => Promise<void>
 }
+
 
 const initialRules: Rules = {
   duplicateThreshold: 0.9,
