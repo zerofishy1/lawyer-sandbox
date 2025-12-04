@@ -1,4 +1,4 @@
-#!/Users/hamidmusaev/Downloads/fastapi-crud-lab4/.venv/bin/python
+#!/Users/hamidmusaev/Documents/lawyer/backend/.venv/bin/python
 # -*- coding: utf-8 -*-
 import re
 import sys

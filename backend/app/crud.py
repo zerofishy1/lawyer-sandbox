@@ -1,10 +1,28 @@
-from typing import Optional, Sequence
+from typing import Optional, Sequence, Tuple
+import datetime as dt
 from sqlalchemy import select, func, or_
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-from .models import Document
-from .utils import split_text_into_blocks
-from .errors import DomainError
+
+from app.models import Document, User, RefreshSession
+from app.utils import split_text_into_blocks
+from app.errors import DomainError
+
+def create_refresh_session(db: Session, *, jti: str, user_id: int, expires_at: dt.datetime) -> RefreshSession:
+    rs = RefreshSession(jti=jti, user_id=user_id, expires_at=expires_at)
+    db.add(rs)
+    db.flush()
+    return rs
+
+def revoke_refresh(db: Session, *, jti: str) -> None:
+    rs = db.execute(select(RefreshSession).where(RefreshSession.jti == jti)).scalar_one_or_none()
+    if rs:
+        rs.revoked = True
+        db.flush()
+
+def is_refresh_active(db: Session, *, jti: str) -> bool:
+    rs = db.execute(select(RefreshSession).where(RefreshSession.jti == jti)).scalar_one_or_none()
+    return bool(rs and not rs.revoked and rs.expires_at > dt.datetime.utcnow())
 
 def create_document(db: Session, *, name: str, text: str) -> Document:
     blocks = split_text_into_blocks(text)

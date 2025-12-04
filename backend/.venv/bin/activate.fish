@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV "/Users/hamidmusaev/Downloads/fastapi-crud-lab4/.venv"
+set -gx VIRTUAL_ENV "/Users/hamidmusaev/Documents/lawyer/backend/.venv"
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/bin" $PATH

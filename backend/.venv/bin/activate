@@ -38,7 +38,7 @@ deactivate () {
 # unset irrelevant variables
 deactivate nondestructive
 
-VIRTUAL_ENV="/Users/hamidmusaev/Downloads/fastapi-crud-lab4/.venv"
+VIRTUAL_ENV="/Users/hamidmusaev/Documents/lawyer/backend/.venv"
 export VIRTUAL_ENV
 
 _OLD_VIRTUAL_PATH="$PATH"
