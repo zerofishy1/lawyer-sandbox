@@ -1,5 +1,20 @@
 import { authFetch } from "./authFetch";
 
+
+
+export type AnalyzeResponse = { doc_id: number; issues: any[] };
+
+export async function analyzeDocument(id: number, rules: any): Promise<AnalyzeResponse> {
+  const r = await authFetch(`/api/v1/documents/${id}/analyze`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(rules ?? {}),
+  });
+  const data = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(data?.detail || "analyze failed");
+  return data as AnalyzeResponse;
+}
+
 export type DocumentOut = {
   id: number; name: string; text: string; blocks: string[];
   created_at: string; updated_at: string;
