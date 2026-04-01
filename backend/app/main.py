@@ -1,13 +1,14 @@
 # app/main.py
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import text
+from sqlalchemy import *
 from .database import engine, Base
 from .errors import DomainError, domain_error_handler, validation_error_handler
 from fastapi.exceptions import RequestValidationError
 from . import models
 from .auth import router as auth_router
 from .api_documents import router as documents_router
+from app.storage import ensure_bucket
 
 def init_db():
     Base.metadata.create_all(bind=engine)
@@ -36,3 +37,4 @@ def healthz():
     return {"status": "ok"}
 
 init_db()
+ensure_bucket()

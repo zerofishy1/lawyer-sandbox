@@ -12,6 +12,7 @@ interface AppState {
   currentDocId: string | null
 
   addDoc: (name: string, text: string) => string
+  upsertServerDoc: (payload: { id: number; name: string; blocks: string[] }) => string
   removeDoc: (id: string) => void
   setCurrentDoc: (id: string | null) => void
   setRules: (upd: Partial<Rules>) => void
@@ -48,6 +49,24 @@ const useAppStore = create<AppState>()(
           .filter(b => b.text.length > 0)
         const doc: Doc = { id, name, blocks, createdAt: Date.now() }
         set(state => ({ docs: [doc, ...state.docs], currentDocId: id }))
+        return id
+      },
+
+      upsertServerDoc(payload) {
+        const id = String(payload.id)
+        const blocks = payload.blocks.map((text, index) => ({ id: `${payload.id}:${index}`, text }))
+        set(state => {
+          const idx = state.docs.findIndex(d => d.id === id)
+          if (idx === -1) {
+            const nextDoc: Doc = { id, name: payload.name, blocks, createdAt: Date.now() }
+            return { docs: [nextDoc, ...state.docs] }
+          }
+          const prev = state.docs[idx]
+          const next: Doc = { ...prev, name: payload.name, blocks }
+          const docs = [...state.docs]
+          docs[idx] = next
+          return { docs }
+        })
         return id
       },
 

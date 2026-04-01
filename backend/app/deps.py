@@ -1,17 +1,22 @@
 from typing import Generator
-from fastapi import Depends, HTTPException, status, Security
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+
+from fastapi import Depends, HTTPException, Security, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
 from app.models import User
-from app.security import decode_token
+from app.rbac import Permission, has_permission
+from app.repositories.auth_repository import AuthRepository
+from app.repositories.document_repository import DocumentRepository
+from app.services.auth_service import AuthService
+from app.services.document_service import DocumentService
 
-# <-- ВАЖНО: именно Security-схема, а не просто Depends
 bearer_scheme = HTTPBearer(
     bearerFormat="JWT",
-    description="Вставь ACCESS-токен (без слова 'Bearer')"
+    description="Вставь ACCESS-токен (без слова 'Bearer')",
 )
+
 
 def get_db() -> Generator:
     db = SessionLocal()
@@ -19,23 +24,39 @@ def get_db() -> Generator:
         yield db
         db.commit()
     except Exception:
-        db.rollback(); raise
+        db.rollback()
+        raise
     finally:
         db.close()
 
+
+def get_auth_repository(db: Session = Depends(get_db)) -> AuthRepository:
+    return AuthRepository(db)
+
+
+def get_document_repository(db: Session = Depends(get_db)) -> DocumentRepository:
+    return DocumentRepository(db)
+
+
+def get_auth_service(repo: AuthRepository = Depends(get_auth_repository)) -> AuthService:
+    return AuthService(repo)
+
+
+def get_document_service(repo: DocumentRepository = Depends(get_document_repository)) -> DocumentService:
+    return DocumentService(repo)
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Security(bearer_scheme),
-    db: Session = Depends(get_db),
+    auth_service: AuthService = Depends(get_auth_service),
 ) -> User:
-    token = credentials.credentials
-    try:
-        payload = decode_token(token)
-    except Exception:
-        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid token")
-    if payload.get("typ") != "access":
-        raise HTTPException(status_code=401, detail="Wrong token type")
-    user_id = payload.get("sub")
-    user = db.get(User, int(user_id)) if user_id else None
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-    return user
+    return auth_service.get_current_user_from_access_token(credentials.credentials)
+
+
+def require_permission(permission: Permission):
+    def checker(current: User = Depends(get_current_user)) -> User:
+        if not has_permission(current.role, permission):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
+        return current
+
+    return checker

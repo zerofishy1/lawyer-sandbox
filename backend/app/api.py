@@ -8,6 +8,8 @@ from .schemas import DocumentCreate, DocumentUpdate, DocumentOut, Page, PageMeta
 
 router = APIRouter(prefix="/api/v1/documents", tags=["documents"])
 
+
+
 @router.post("", response_model=DocumentOut, status_code=status.HTTP_201_CREATED)
 def create_document(payload: DocumentCreate, db: Session = Depends(get_db)):
     try:

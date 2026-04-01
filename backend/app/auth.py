@@ -1,28 +1,19 @@
-# app/auth.py
 from typing import Optional
-import datetime as dt
 
-from fastapi import APIRouter, Depends, HTTPException, status, Response, Cookie
-from sqlalchemy.orm import Session
-from sqlalchemy import select
+from fastapi import APIRouter, Cookie, Depends, Response
 
-from app.deps import get_db, get_current_user
+from app.config import REFRESH_TTL_DAYS, SECURE_COOKIES
+from app.deps import get_auth_service, get_current_user, require_permission
 from app.models import User
-from app.schemas import UserCreate, UserOut, Token, AuthResponse
-from app.security import (
-    hash_password,
-    verify_password,
-    create_access_token,
-    create_refresh_token,
-    decode_token,
-)
-from app.crud import create_refresh_session, revoke_refresh, is_refresh_active
-from app.config import SECURE_COOKIES, REFRESH_TTL_DAYS
+from app.rbac import Permission
+from app.schemas import AuthResponse, Token, UserCreate, UserOut, UserRoleUpdate
+from app.services.auth_service import AuthService
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
 COOKIE_NAME = "refresh_token"
 COOKIE_PATH = "/auth/refresh"
+
 
 def set_refresh_cookie(response: Response, token: str) -> None:
     response.set_cookie(
@@ -35,80 +26,70 @@ def set_refresh_cookie(response: Response, token: str) -> None:
         max_age=REFRESH_TTL_DAYS * 24 * 3600,
     )
 
+
 def clear_refresh_cookie(response: Response) -> None:
     response.delete_cookie(key=COOKIE_NAME, path=COOKIE_PATH)
 
 
 @router.post("/register", response_model=UserOut, status_code=201)
-def register(payload: UserCreate, db: Session = Depends(get_db)):
-    exists = db.execute(select(User).where(User.username == payload.username)).scalar_one_or_none()
-    if exists:
-        raise HTTPException(status_code=409, detail="Username already taken")
-    user = User(username=payload.username, hashed_password=hash_password(payload.password))
-    db.add(user); db.flush()
-    return user
+def register(payload: UserCreate, auth_service: AuthService = Depends(get_auth_service)):
+    return auth_service.register(payload)
 
 
 @router.post("/login", response_model=AuthResponse)
-def login(payload: UserCreate, response: Response, db: Session = Depends(get_db)):
-    user = db.execute(select(User).where(User.username == payload.username)).scalar_one_or_none()
-    if not user or not verify_password(payload.password, user.hashed_password):
-        raise HTTPException(status_code=401, detail="Invalid credentials")
-
-    access = create_access_token(str(user.id), user.role)
-    refresh, jti = create_refresh_token(str(user.id))
-
-    expires = dt.datetime.utcnow() + dt.timedelta(days=REFRESH_TTL_DAYS)
-    create_refresh_session(db, jti=jti, user_id=user.id, expires_at=expires)
+def login(
+    payload: UserCreate,
+    response: Response,
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    access, refresh, user = auth_service.login(payload)
     set_refresh_cookie(response, refresh)
-
     return {"access": {"access_token": access, "token_type": "bearer"}, "user": user}
 
 
 @router.post("/refresh", response_model=Token)
-def refresh(response: Response, refresh_token: Optional[str] = Cookie(default=None, alias=COOKIE_NAME), db: Session = Depends(get_db)):
-    if not refresh_token:
-        raise HTTPException(status_code=401, detail="Missing refresh cookie")
-    try:
-        payload = decode_token(refresh_token)
-    except Exception:
-        raise HTTPException(status_code=401, detail="Invalid refresh token")
-    if payload.get("typ") != "refresh":
-        raise HTTPException(status_code=401, detail="Wrong token type")
-
-    jti = payload.get("jti")
-    uid = int(payload.get("sub", "0"))
-    if not jti or not is_refresh_active(db, jti=jti):
-        raise HTTPException(status_code=401, detail="Refresh revoked or expired")
-
-    user = db.get(User, uid)
-    if not user:
-        raise HTTPException(status_code=401, detail="User not found")
-
-    # rotate
-    revoke_refresh(db, jti=jti)
-    access = create_access_token(str(user.id), user.role)
-    new_refresh, new_jti = create_refresh_token(str(user.id))
-    expires = dt.datetime.utcnow() + dt.timedelta(days=REFRESH_TTL_DAYS)
-    create_refresh_session(db, jti=new_jti, user_id=user.id, expires_at=expires)
+def refresh(
+    response: Response,
+    refresh_token: Optional[str] = Cookie(default=None, alias=COOKIE_NAME),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    access, new_refresh = auth_service.rotate_refresh(refresh_token)
     set_refresh_cookie(response, new_refresh)
-
     return {"access_token": access, "token_type": "bearer"}
 
 
 @router.post("/logout", status_code=204)
-def logout(response: Response, refresh_token: Optional[str] = Cookie(default=None, alias=COOKIE_NAME), db: Session = Depends(get_db)):
-    if refresh_token:
-        try:
-            payload = decode_token(refresh_token)
-            if payload.get("typ") == "refresh":
-                revoke_refresh(db, jti=payload.get("jti", ""))
-        except Exception:
-            pass
+def logout(
+    response: Response,
+    refresh_token: Optional[str] = Cookie(default=None, alias=COOKIE_NAME),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    auth_service.logout(refresh_token)
     clear_refresh_cookie(response)
     return
 
 
 @router.get("/me", response_model=UserOut)
-def me(current: User = Depends(get_current_user)):
-    return current
+def me(
+    current: User = Depends(get_current_user),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return auth_service.serialize_user(current)
+
+
+@router.get("/users", response_model=list[UserOut])
+def list_users(
+    _: User = Depends(require_permission(Permission.USER_ROLE_MANAGE)),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return auth_service.list_users()
+
+
+@router.patch("/users/{user_id}/role", response_model=UserOut)
+def update_user_role(
+    user_id: int,
+    payload: UserRoleUpdate,
+    _: User = Depends(require_permission(Permission.USER_ROLE_MANAGE)),
+    auth_service: AuthService = Depends(get_auth_service),
+):
+    return auth_service.update_user_role(user_id, payload.role)
