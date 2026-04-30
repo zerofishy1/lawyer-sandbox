@@ -120,3 +120,20 @@ class PageMeta(BaseModel):
 class Page(BaseModel):
     items: list[DocumentOut]
     meta: PageMeta
+
+
+class LegalUpdateOut(BaseModel):
+    title: str
+    summary: str
+    source: str
+    url: Optional[str] = None
+    image_url: Optional[str] = None
+    published_at: Optional[datetime] = None
+
+
+class LegalUpdatesResponse(BaseModel):
+    items: list[LegalUpdateOut]
+    source: Literal["live", "cache", "stale-cache", "fallback"]
+    degraded: bool = False
+    message: Optional[str] = None
+    fetched_at: datetime

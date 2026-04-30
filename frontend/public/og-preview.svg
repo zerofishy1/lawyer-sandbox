@@ -1,0 +1,19 @@
+<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="1200" height="630" rx="36" fill="#0F1015"/>
+  <rect x="48" y="48" width="1104" height="534" rx="32" fill="url(#paint0_linear)"/>
+  <rect x="88" y="92" width="310" height="310" rx="28" fill="#11131A" stroke="#2C3142"/>
+  <path d="M242.999 157L181 185.848V239.705C181 318.698 225.07 392.568 295 427C364.93 392.568 409 318.698 409 239.705V185.848L347 157L295 181.064L242.999 157Z" fill="#5B8CFF"/>
+  <path d="M295 216L269 284H321L295 216Z" fill="#0F1015"/>
+  <path d="M267 306H323" stroke="#0F1015" stroke-width="16" stroke-linecap="round"/>
+  <text x="450" y="236" fill="#F5F7FF" font-size="62" font-family="Georgia, serif" font-weight="700">Legal Sandbox</text>
+  <text x="450" y="308" fill="#BAC1D9" font-size="30" font-family="Arial, sans-serif">SEO-ready document review workspace with secure integrations</text>
+  <text x="450" y="400" fill="#D8DDF0" font-size="26" font-family="Arial, sans-serif">Documents • Files • RBAC • External API • Search Visibility</text>
+  <rect x="450" y="452" width="246" height="58" rx="18" fill="#5B8CFF"/>
+  <text x="488" y="490" fill="#F5F7FF" font-size="26" font-family="Arial, sans-serif" font-weight="700">legal-sandbox.app</text>
+  <defs>
+    <linearGradient id="paint0_linear" x1="80" y1="72" x2="1100" y2="560" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#171A24"/>
+      <stop offset="1" stop-color="#0E1118"/>
+    </linearGradient>
+  </defs>
+</svg>

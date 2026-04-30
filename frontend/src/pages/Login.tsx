@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { login } from "../api/auth";
+import Seo from "../components/Seo";
 import { setSession } from "../store/authStore";
 
 export default function Login() {
@@ -10,10 +11,16 @@ export default function Login() {
   const [err, setErr] = useState<string | null>(null);
   const nav = useNavigate();
   const loc = useLocation() as { state?: { from?: { pathname?: string } } };
-  const backTo = loc.state?.from?.pathname || "/";
+  const backTo = loc.state?.from?.pathname || "/dashboard";
 
   return (
     <div className="card p-6 max-w-sm mx-auto">
+      <Seo
+        title="Вход в Legal Sandbox"
+        description="Страница входа в закрытую часть приложения Legal Sandbox."
+        canonicalPath="/login"
+        noindex
+      />
       <h1 className="text-xl font-semibold mb-4">Вход</h1>
       <form
         className="grid gap-3"

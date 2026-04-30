@@ -1,0 +1,28 @@
+# =====================================================================
+# Slim runtime requirements for the Docker image.
+#
+# Heavy ML deps (torch / transformers / sentence-transformers / accelerate /
+# safetensors) are intentionally OMITTED. The app loads them lazily and
+# only when AI_PROVIDER != "heuristic". With AI_PROVIDER=heuristic the
+# image stays around ~150 MB instead of ~7 GB.
+#
+# If you ever need full AI mode in containers, switch the Dockerfile to
+# install requirements.txt instead and budget time + disk accordingly.
+# =====================================================================
+
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+SQLAlchemy==2.0.35
+pydantic==2.9.2
+python-multipart==0.0.9
+python-jose[cryptography]
+# passlib 1.7.4 (last release, 2020) is incompatible with bcrypt>=5.x:
+# during backend initialization passlib runs a self-test with a long
+# password and bcrypt 5 raises "password cannot be longer than 72 bytes".
+# Pin to the 4.x line until passlib catches up.
+passlib[bcrypt]
+bcrypt<5
+minio
+httpx>=0.28
+python-dotenv>=1.0
+numpy
