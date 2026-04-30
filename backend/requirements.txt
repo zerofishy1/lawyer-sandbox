@@ -5,6 +5,7 @@ pydantic==2.9.2
 python-multipart==0.0.9
 python-jose[cryptography]
 passlib[bcrypt]
+bcrypt<5
 minio
 httpx>=0.28
 python-dotenv>=1.0
