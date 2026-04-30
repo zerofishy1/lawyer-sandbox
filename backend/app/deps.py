@@ -11,6 +11,8 @@ from app.repositories.auth_repository import AuthRepository
 from app.repositories.document_repository import DocumentRepository
 from app.services.auth_service import AuthService
 from app.services.document_service import DocumentService
+from app.services.legal_updates_service import LegalUpdatesService
+from app.services.news_api_adapter import NewsApiAdapter
 
 bearer_scheme = HTTPBearer(
     bearerFormat="JWT",
@@ -44,6 +46,24 @@ def get_auth_service(repo: AuthRepository = Depends(get_auth_repository)) -> Aut
 
 def get_document_service(repo: DocumentRepository = Depends(get_document_repository)) -> DocumentService:
     return DocumentService(repo)
+
+
+_news_api_adapter: NewsApiAdapter | None = None
+_legal_updates_service: LegalUpdatesService | None = None
+
+
+def get_news_api_adapter() -> NewsApiAdapter:
+    global _news_api_adapter
+    if _news_api_adapter is None:
+        _news_api_adapter = NewsApiAdapter()
+    return _news_api_adapter
+
+
+def get_legal_updates_service() -> LegalUpdatesService:
+    global _legal_updates_service
+    if _legal_updates_service is None:
+        _legal_updates_service = LegalUpdatesService(get_news_api_adapter())
+    return _legal_updates_service
 
 
 def get_current_user(

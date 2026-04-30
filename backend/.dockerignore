@@ -1,0 +1,43 @@
+# --- VCS / IDE ---
+.git
+.gitignore
+.idea
+.vscode
+.DS_Store
+
+# --- Python ---
+__pycache__
+*.pyc
+*.pyo
+*.pyd
+*.egg-info
+.python-version
+.venv
+venv
+env
+
+# --- Tests / coverage ---
+tests
+.pytest_cache
+.coverage
+htmlcov
+coverage.xml
+
+# --- Local data / secrets ---
+.env
+.env.*
+!.env.example
+app.db
+*.db
+*.sqlite
+*.sqlite3
+minio-data
+data
+
+# --- Misc ---
+makefile
+requests.http
+*.log
+README*.md
+LAB*.md
+dsq.md

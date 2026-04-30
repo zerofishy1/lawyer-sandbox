@@ -1,10 +1,13 @@
-import * as pdfjsLib from 'pdfjs-dist'
-import type { PDFDocumentProxy } from 'pdfjs-dist/types/src/display/api'
-import mammoth from 'mammoth'
+let pdfWorkerReady = false
 
-// Fallback worker path
-// @ts-ignore
-;(pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+async function loadPdfJs() {
+  const pdfjsLib = await import('pdfjs-dist')
+  if (!pdfWorkerReady) {
+    ;(pdfjsLib as any).GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+    pdfWorkerReady = true
+  }
+  return pdfjsLib
+}
 
 export async function readTextFile(file: File): Promise<string> {
   const text = await file.text()
@@ -17,14 +20,16 @@ export async function readMarkdown(file: File): Promise<string> {
 }
 
 export async function readDocx(file: File): Promise<string> {
+  const mammoth = await import('mammoth')
   const arrayBuffer = await file.arrayBuffer()
   const { value } = await mammoth.extractRawText({ arrayBuffer })
   return value
 }
 
 export async function readPdf(file: File): Promise<string> {
+  const pdfjsLib = await loadPdfJs()
   const buffer = await file.arrayBuffer()
-  const pdf: PDFDocumentProxy = await (pdfjsLib as any).getDocument({ data: buffer }).promise
+  const pdf = await (pdfjsLib as any).getDocument({ data: buffer }).promise
   let text = ''
   for (let i = 1; i <= pdf.numPages; i++) {
     const page = await pdf.getPage(i)
